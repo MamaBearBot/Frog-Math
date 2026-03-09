@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frog Math Jump</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-dark: #111827;
+            --bg-card: #1a2332;
+            --bg-card-light: #1f2b3d;
+            --border: #2d3a4f;
+            --accent: #4ade80;
+            --accent-dark: #22c55e;
+            --accent-glow: rgba(74, 222, 128, 0.15);
+            --text: #e2e8f0;
+            --text-dim: #94a3b8;
+            --danger: #ef4444;
+            --warning: #fbbf24;
+            --pond: #0c1a2e;
+        }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 480px;
+            height: 100vh;
+            height: 100dvh;
+            max-height: 850px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(180deg, #0d1520 0%, #111f33 40%, #0a1628 100%);
+            overflow: hidden;
+        }
+
+        .screen { display: flex; flex-direction: column; width: 100%; height: 100%; position: relative; z-index: 2; }
+        .hidden { display: none !important; }
+
+        /* ===== MENU SCREEN ===== */
+        #menu-screen {
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            padding: 32px;
+            text-align: center;
+        }
+
+        .menu-frog {
+            font-size: 80px;
+            animation: frogBob 2s ease-in-out infinite;
+            filter: drop-shadow(0 8px 24px rgba(74, 222, 128, 0.3));
+        }
+
+        .menu-title {
+            font-size: 2.4rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #4ade80, #22d3ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+        }
+
+        .menu-subtitle {
+            color: var(--text-dim);
+            font-size: 1rem;
+            margin-top: -8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+            color: #052e16;
+            border: none;
+            padding: 16px 48px;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 20px rgba(74, 222, 128, 0.3);
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(74, 222, 128, 0.4); }
+        .btn-primary:active { transform: translateY(0); }
+        .btn-primary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+        .menu-info {
+            display: flex;
+            gap: 24px;
+            margin-top: 8px;
+        }
+
+        .menu-info-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .menu-info-item span:first-child { font-size: 1.5rem; }
+        .menu-info-item span:last-child { font-size: 0.75rem; color: var(--text-dim); }
+
+        .menu-highscore {
+            color: var(--text-dim);
+            font-size: 0.85rem;
+        }
+        .menu-highscore strong { color: var(--warning); }
+
+        /* ===== GAME SCREEN ===== */
+        #game-screen {
+            padding: 0;
+            gap: 0;
+        }
+
+        /* Header */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-lives { display: flex; gap: 6px; }
+
+        .heart {
+            font-size: 1.3rem;
+            transition: all 0.3s;
+        }
+        .heart.lost {
+            filter: grayscale(1) opacity(0.3);
+            transform: scale(0.85);
+        }
+        .heart.breaking {
+            animation: heartBreak 0.5s ease-out;
+        }
+
+        .header-score {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .header-streak {
+            font-size: 0.95rem;
+            color: var(--warning);
+            font-weight: 600;
+            min-width: 50px;
+            text-align: right;
+        }
+        .header-streak.hidden-streak { visibility: hidden; }
+
+        /* Step indicator */
+        .step-indicator {
+            text-align: center;
+            padding: 10px 20px 6px;
+            color: var(--text-dim);
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* Pond area */
+        .pond-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding: 16px 20px;
+            overflow: hidden;
+        }
+
+        /* Lily pad path */
+        .lily-path {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 20px 0;
+            position: relative;
+        }
+
+        .lily-pad {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            position: relative;
+            flex-shrink: 0;
+            transition: all 0.4s ease;
+        }
+
+        .lily-pad.past {
+            background: radial-gradient(circle at 35% 35%, #2d5a3d, #1a3d2a);
+            color: #6b9b7d;
+            width: 52px;
+            height: 52px;
+            font-size: 0.7rem;
+            opacity: 0.5;
+        }
+
+        .lily-pad.current {
+            background: radial-gradient(circle at 35% 35%, #86efac, #22c55e, #16a34a);
+            color: #052e16;
+            width: 88px;
+            height: 88px;
+            font-size: 1.3rem;
+            box-shadow: 0 4px 24px rgba(74, 222, 128, 0.35), 0 0 40px rgba(74, 222, 128, 0.1);
+        }
+
+        .lily-pad.next {
+            background: radial-gradient(circle at 35% 35%, #4a7a5c, #2d5a3d);
+            color: var(--accent);
+            width: 72px;
+            height: 72px;
+            font-size: 1.6rem;
+            border: 2px dashed rgba(74, 222, 128, 0.3);
+        }
+
+        .lily-pad.future {
+            background: radial-gradient(circle at 35% 35%, #263842, #1a2832);
+            color: #4a6272;
+            width: 48px;
+            height: 48px;
+            font-size: 0.7rem;
+            opacity: 0.3;
+        }
+
+        .path-arrow {
+            color: var(--text-dim);
+            font-size: 0.75rem;
+            flex-shrink: 0;
+            opacity: 0.5;
+        }
+
+        /* Frog */
+        .frog-container {
+            position: absolute;
+            top: -44px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 36px;
+            z-index: 10;
+            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
+            transition: all 0.15s ease;
+        }
+
+        .frog-container.hopping {
+            animation: frogHop 0.5s ease-in-out;
+        }
+        .frog-container.wrong {
+            animation: frogSad 0.5s ease-in-out;
+        }
+        .frog-container.celebrating {
+            animation: frogCelebrate 0.4s ease-in-out;
+        }
+
+        /* Operation display */
+        .operation-display {
+            width: 100%;
+            max-width: 360px;
+            margin-top: 16px;
+        }
+
+        .op-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .op-label {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 8px;
+        }
+
+        .op-question {
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .op-question .op-highlight {
+            color: var(--accent);
+        }
+
+        .op-equals {
+            font-size: 1.5rem;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+
+        /* Answer area */
+        .answer-area {
+            padding: 16px 20px 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        #answer-input {
+            flex: 1;
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+            -moz-appearance: textfield;
+        }
+        #answer-input::-webkit-outer-spin-button,
+        #answer-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        #answer-input:focus { border-color: var(--accent); }
+        #answer-input.correct { border-color: var(--accent); background: rgba(74, 222, 128, 0.08); }
+        #answer-input.wrong { border-color: var(--danger); background: rgba(239, 68, 68, 0.08); }
+
+        #submit-btn {
+            background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+            color: #052e16;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        #submit-btn:hover { box-shadow: 0 4px 16px rgba(74, 222, 128, 0.3); }
+        #submit-btn:active { transform: scale(0.97); }
+        #submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        #submit-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+        /* Feedback message */
+        .feedback {
+            text-align: center;
+            font-size: 0.9rem;
+            font-weight: 600;
+            min-height: 24px;
+            transition: all 0.3s;
+        }
+        .feedback.correct-feedback { color: var(--accent); }
+        .feedback.wrong-feedback { color: var(--danger); }
+
+        /* History trail */
+        .history-trail {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 20px;
+            overflow-x: auto;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            border-top: 1px solid rgba(45, 58, 79, 0.4);
+        }
+        .history-trail::-webkit-scrollbar { display: none; }
+
+        .trail-item { white-space: nowrap; }
+        .trail-arrow { opacity: 0.4; }
+        .trail-num { color: var(--accent); font-weight: 600; }
+
+        /* ===== GAME OVER SCREEN ===== */
+        #gameover-screen {
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            padding: 32px;
+            text-align: center;
+        }
+
+        .go-frog {
+            font-size: 72px;
+            animation: frogSadIdle 2s ease-in-out infinite;
+            filter: drop-shadow(0 8px 24px rgba(239, 68, 68, 0.2));
+        }
+
+        .go-title {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--danger);
+        }
+
+        .go-stats {
+            display: flex;
+            gap: 32px;
+            margin: 8px 0;
+        }
+
+        .go-stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .go-stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--accent);
+        }
+
+        .go-stat-label {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .go-highscore {
+            font-size: 0.9rem;
+            color: var(--warning);
+            font-weight: 600;
+        }
+
+        /* Water bubbles decoration */
+        .bubbles {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .bubble {
+            position: absolute;
+            bottom: -20px;
+            width: 8px;
+            height: 8px;
+            background: rgba(74, 222, 128, 0.06);
+            border-radius: 50%;
+            animation: bubbleRise linear infinite;
+        }
+
+        /* Animations */
+        @keyframes frogBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+
+        @keyframes frogHop {
+            0% { transform: translateX(-50%) translateY(0); }
+            30% { transform: translateX(-50%) translateY(-40px) scale(1.15); }
+            50% { transform: translateX(-50%) translateY(-45px) scale(1.15); }
+            100% { transform: translateX(-50%) translateY(0) scale(1); }
+        }
+
+        @keyframes frogSad {
+            0% { transform: translateX(-50%) rotate(0); }
+            20% { transform: translateX(-50%) rotate(-8deg); }
+            40% { transform: translateX(-50%) rotate(8deg); }
+            60% { transform: translateX(-50%) rotate(-5deg); }
+            80% { transform: translateX(-50%) rotate(5deg); }
+            100% { transform: translateX(-50%) rotate(0); }
+        }
+
+        @keyframes frogCelebrate {
+            0% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.3) translateY(-8px); }
+            100% { transform: translateX(-50%) scale(1); }
+        }
+
+        @keyframes frogSadIdle {
+            0%, 100% { transform: translateY(0) rotate(-3deg); }
+            50% { transform: translateY(8px) rotate(3deg); }
+        }
+
+        @keyframes heartBreak {
+            0% { transform: scale(1); }
+            30% { transform: scale(1.5); filter: brightness(1.5); }
+            100% { transform: scale(0.85); filter: grayscale(1) opacity(0.3); }
+        }
+
+        @keyframes bubbleRise {
+            0% { transform: translateY(0) scale(1); opacity: 0.5; }
+            100% { transform: translateY(-100vh) scale(0.3); opacity: 0; }
+        }
+
+        @keyframes shakeX {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            70% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .shake { animation: shakeX 0.4s ease-in-out; }
+        .pop-in { animation: popIn 0.3s ease-out; }
+
+        /* Responsive */
+        @media (max-height: 700px) {
+            .lily-pad.current { width: 72px; height: 72px; font-size: 1.1rem; }
+            .lily-pad.next { width: 60px; height: 60px; }
+            .lily-pad.past { width: 44px; height: 44px; }
+            .frog-container { font-size: 28px; top: -36px; }
+            .op-question { font-size: 1.4rem; }
+            .op-card { padding: 14px; }
+        }
+
+        /* Mobile-specific fixes */
+        @media (max-width: 480px) {
+            #game-container {
+                max-height: none;
+            }
+            .pond-area { padding: 8px 16px; }
+            .answer-area { padding: 12px 16px 20px; }
+            .op-card { padding: 14px; }
+            .op-question { font-size: 1.4rem; }
+            .menu-frog { font-size: 64px; }
+            .menu-title { font-size: 2rem; }
+        }
+
+        @media (max-height: 600px) {
+            .menu-frog { font-size: 48px; }
+            .menu-title { font-size: 1.6rem; }
+            #menu-screen { gap: 16px; padding: 20px; }
+            .lily-pad.current { width: 64px; height: 64px; font-size: 1rem; }
+            .lily-pad.next { width: 56px; height: 56px; }
+            .lily-pad.past { width: 40px; height: 40px; }
+            .frog-container { font-size: 24px; top: -30px; }
+            .op-card { padding: 10px; }
+            .op-question { font-size: 1.2rem; }
+            .pond-area { padding: 4px 12px; }
+            .answer-area { padding: 8px 12px 16px; }
+            .operation-display { margin-top: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <!-- Ambient bubbles -->
+        <div class="bubbles" id="bubbles"></div>
+
+        <!-- MENU SCREEN -->
+        <div class="screen" id="menu-screen">
+            <div class="menu-frog">🐸</div>
+            <div class="menu-title">Frog Math</div>
+            <div class="menu-subtitle">Hop your way through numbers!</div>
+            <div class="menu-info">
+                <div class="menu-info-item"><span>🧮</span><span>Solve math</span></div>
+                <div class="menu-info-item"><span>🍃</span><span>Jump pads</span></div>
+                <div class="menu-info-item"><span>❤️</span><span>3 lives</span></div>
+            </div>
+            <button class="btn-primary" id="start-btn">Start Game</button>
+            <div class="menu-highscore" id="menu-highscore"></div>
+        </div>
+
+        <!-- GAME SCREEN -->
+        <div class="screen hidden" id="game-screen">
+            <div class="game-header">
+                <div class="header-lives" id="lives-display"></div>
+                <div class="header-score" id="score-display">0</div>
+                <div class="header-streak hidden-streak" id="streak-display">🔥 0</div>
+            </div>
+            <div class="step-indicator" id="step-display">Step 1</div>
+            <div class="pond-area">
+                <div class="lily-path" id="lily-path"></div>
+                <div class="operation-display">
+                    <div class="op-card">
+                        <div class="op-label">Solve</div>
+                        <div class="op-question" id="op-question"></div>
+                        <div class="op-equals">= ?</div>
+                    </div>
+                </div>
+            </div>
+            <div class="feedback" id="feedback">&nbsp;</div>
+            <div class="answer-area">
+                <div class="input-row">
+                    <input type="number" id="answer-input" inputmode="numeric" pattern="[0-9]*" placeholder="Your answer..." autocomplete="off" />
+                    <button id="submit-btn">Jump!</button>
+                </div>
+            </div>
+            <div class="history-trail" id="history-trail"></div>
+        </div>
+
+        <!-- GAME OVER SCREEN -->
+        <div class="screen hidden" id="gameover-screen">
+            <div class="go-frog">🐸</div>
+            <div class="go-title">Game Over!</div>
+            <div class="go-stats">
+                <div class="go-stat">
+                    <div class="go-stat-value" id="go-score">0</div>
+                    <div class="go-stat-label">Score</div>
+                </div>
+                <div class="go-stat">
+                    <div class="go-stat-value" id="go-streak">0</div>
+                    <div class="go-stat-label">Best Streak</div>
+                </div>
+            </div>
+            <div class="go-highscore" id="go-highscore"></div>
+            <button class="btn-primary" id="restart-btn">Try Again</button>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        // ===== STATE =====
+        let currentNumber = 0;
+        let score = 0;
+        let lives = 3;
+        let streak = 0;
+        let bestStreak = 0;
+        let step = 0;
+        let currentOp = null;
+        let history = [];
+        let highScore = parseInt(localStorage.getItem('frogmath_highscore') || '0');
+        let isProcessing = false;
+        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+        // ===== ELEMENTS =====
+        const $ = id => document.getElementById(id);
+        const menuScreen = $('menu-screen');
+        const gameScreen = $('game-screen');
+        const gameoverScreen = $('gameover-screen');
+        const livesDisplay = $('lives-display');
+        const scoreDisplay = $('score-display');
+        const streakDisplay = $('streak-display');
+        const stepDisplay = $('step-display');
+        const lilyPath = $('lily-path');
+        const opQuestion = $('op-question');
+        const feedback = $('feedback');
+        const answerInput = $('answer-input');
+        const submitBtn = $('submit-btn');
+        const historyTrail = $('history-trail');
+        const menuHighscore = $('menu-highscore');
+
+        // ===== UTILITY =====
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function randChoice(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        // ===== STARTING NUMBERS =====
+        const startingPool = [10, 12, 15, 16, 18, 20, 24, 25, 30, 36, 40, 42, 48, 50, 54, 60, 72, 80, 84, 90, 96, 100];
+
+        // ===== OPERATION GENERATION =====
+        function getDifficulty() {
+            if (step < 5) return 1;
+            if (step < 12) return 2;
+            if (step < 25) return 3;
+            return 4;
+        }
+
+        function generateOperation(num) {
+            const diff = getDifficulty();
+            const ops = [];
+            const preferSmaller = num > 500;
+            const preferLarger = num < 8;
+
+            // --- Addition ---
+            const addRange = diff >= 3 ? [5, 8, 10, 15, 20, 25, 50] : [2, 3, 4, 5, 8, 10, 15, 20];
+            for (const n of addRange) {
+                if (num + n <= 10000 && !preferSmaller) {
+                    ops.push({ display: `+ ${n}`, question: `${num} + ${n}`, answer: num + n, type: 'add' });
+                }
+            }
+
+            // --- Subtraction ---
+            const subRange = diff >= 3 ? [5, 8, 10, 15, 20, 25] : [2, 3, 4, 5, 8, 10, 15];
+            for (const n of subRange) {
+                if (num - n > 0 && !preferLarger) {
+                    ops.push({ display: `- ${n}`, question: `${num} - ${n}`, answer: num - n, type: 'sub' });
+                }
+            }
+
+            // --- Multiplication ---
+            const mulNums = diff >= 3 ? [2, 3, 4, 5, 6, 7, 8, 9] : [2, 3, 4, 5, 6];
+            for (const n of mulNums) {
+                if (num * n <= 10000 && !preferSmaller) {
+                    ops.push({ display: `× ${n}`, question: `${num} × ${n}`, answer: num * n, type: 'mul' });
+                }
+            }
+
+            // --- Double ---
+            if (num * 2 <= 10000 && !preferSmaller) {
+                ops.push({ display: 'Double', question: `${num} × 2`, answer: num * 2, type: 'double' });
+            }
+
+            // --- Halve ---
+            if (num % 2 === 0 && num / 2 >= 1) {
+                ops.push({ display: 'Halve', question: `${num} ÷ 2`, answer: num / 2, type: 'halve' });
+            }
+
+            // --- Division (diff 2+) ---
+            if (diff >= 2) {
+                for (const d of [3, 4, 5, 6, 7, 8, 9, 10, 12]) {
+                    if (num % d === 0 && num / d >= 1) {
+                        ops.push({ display: `÷ ${d}`, question: `${num} ÷ ${d}`, answer: num / d, type: 'div' });
+                    }
+                }
+
+                // Third
+                if (num % 3 === 0 && num / 3 >= 1) {
+                    ops.push({ display: 'Third', question: `${num} ÷ 3`, answer: num / 3, type: 'third' });
+                }
+
+                // Quarter
+                if (num % 4 === 0 && num / 4 >= 1) {
+                    ops.push({ display: 'Quarter', question: `${num} ÷ 4`, answer: num / 4, type: 'quarter' });
+                }
+            }
+
+            // --- Percentage (diff 3+) ---
+            if (diff >= 3) {
+                for (const p of [10, 20, 25, 50, 75]) {
+                    const result = num * p / 100;
+                    if (Number.isInteger(result) && result >= 1) {
+                        ops.push({ display: `${p}%`, question: `${p}% of ${num}`, answer: result, type: 'pct' });
+                    }
+                }
+
+                // Sixth
+                if (num % 6 === 0 && num / 6 >= 1) {
+                    ops.push({ display: 'Sixth', question: `${num} ÷ 6`, answer: num / 6, type: 'sixth' });
+                }
+
+                // Add percentage
+                for (const p of [10, 25, 50]) {
+                    const add = num * p / 100;
+                    if (Number.isInteger(add) && num + add <= 10000) {
+                        ops.push({ display: `+${p}%`, question: `${num} + ${p}%`, answer: num + add, type: 'addpct' });
+                    }
+                }
+            }
+
+            // --- Squared (diff 4+, small nums) ---
+            if (diff >= 4 && num >= 2 && num <= 15) {
+                ops.push({ display: 'Squared', question: `${num}²`, answer: num * num, type: 'pow' });
+            }
+
+            // --- Cubed (diff 4+, tiny nums) ---
+            if (diff >= 4 && num >= 2 && num <= 6) {
+                ops.push({ display: 'Cubed', question: `${num}³`, answer: num * num * num, type: 'pow' });
+            }
+
+            // Filter valid results
+            let valid = ops.filter(op =>
+                op.answer >= 1 && op.answer <= 10000 && Number.isInteger(op.answer)
+            );
+
+            // Bias toward variety: prefer operations we haven't done recently
+            if (valid.length > 3 && history.length > 0) {
+                const recentTypes = history.slice(-3).map(h => h.type);
+                const fresh = valid.filter(op => !recentTypes.includes(op.type));
+                if (fresh.length >= 2) valid = fresh;
+            }
+
+            // Bias toward reducing if number is large
+            if (preferSmaller) {
+                const reducing = valid.filter(op => op.answer < num);
+                if (reducing.length >= 2) valid = reducing;
+            }
+
+            // Bias toward increasing if number is small
+            if (preferLarger) {
+                const increasing = valid.filter(op => op.answer > num);
+                if (increasing.length >= 2) valid = increasing;
+            }
+
+            if (valid.length === 0) {
+                const n = randInt(2, 10);
+                return { display: `+ ${n}`, question: `${num} + ${n}`, answer: num + n, type: 'add' };
+            }
+
+            return randChoice(valid);
+        }
+
+        // ===== RENDERING =====
+        function renderLives() {
+            let html = '';
+            for (let i = 0; i < 3; i++) {
+                html += `<span class="heart ${i >= lives ? 'lost' : ''}" id="heart-${i}">❤️</span>`;
+            }
+            livesDisplay.innerHTML = html;
+        }
+
+        function renderScore() {
+            scoreDisplay.textContent = score;
+        }
+
+        function renderStreak() {
+            if (streak >= 2) {
+                streakDisplay.textContent = `🔥 ${streak}`;
+                streakDisplay.classList.remove('hidden-streak');
+            } else {
+                streakDisplay.classList.add('hidden-streak');
+            }
+        }
+
+        function renderStep() {
+            stepDisplay.textContent = `Step ${step + 1}`;
+        }
+
+        function renderLilyPath() {
+            let html = '';
+
+            // Show up to 2 past pads
+            const pastStart = Math.max(0, history.length - 2);
+            for (let i = pastStart; i < history.length; i++) {
+                html += `<div class="lily-pad past">${history[i].result}</div>`;
+                html += `<span class="path-arrow">→</span>`;
+            }
+
+            // Current pad with frog
+            html += `<div class="lily-pad current" id="current-pad">`;
+            html += `<div class="frog-container" id="frog">🐸</div>`;
+            html += `${currentNumber}`;
+            html += `</div>`;
+
+            // Operation arrow
+            html += `<span class="path-arrow" style="font-size:0.85rem; opacity:0.7; color: var(--accent);">${currentOp.display}</span>`;
+
+            // Next pad (unknown)
+            html += `<div class="lily-pad next">?</div>`;
+
+            // Future pad
+            html += `<span class="path-arrow">→</span>`;
+            html += `<div class="lily-pad future">?</div>`;
+
+            lilyPath.innerHTML = html;
+        }
+
+        function renderQuestion() {
+            const parts = currentOp.question.split(' ');
+            let html = '';
+            for (const part of parts) {
+                if (part === String(currentNumber)) {
+                    html += `<span class="op-highlight">${part}</span> `;
+                } else {
+                    html += `${part} `;
+                }
+            }
+            opQuestion.innerHTML = html.trim();
+        }
+
+        function renderHistory() {
+            if (history.length === 0) {
+                historyTrail.innerHTML = '<span style="opacity:0.4">Your trail will appear here...</span>';
+                return;
+            }
+
+            let html = `<span class="trail-num">${history[0].startNum}</span>`;
+            for (const h of history) {
+                html += `<span class="trail-arrow"> → </span>`;
+                html += `<span class="trail-item">${h.display}</span>`;
+                html += `<span class="trail-arrow"> → </span>`;
+                html += `<span class="trail-num">${h.result}</span>`;
+            }
+            historyTrail.innerHTML = html;
+
+            // Auto scroll to end
+            historyTrail.scrollLeft = historyTrail.scrollWidth;
+        }
+
+        function renderAll() {
+            renderLives();
+            renderScore();
+            renderStreak();
+            renderStep();
+            renderLilyPath();
+            renderQuestion();
+            renderHistory();
+        }
+
+        // ===== SCREEN MANAGEMENT =====
+        function showScreen(name) {
+            menuScreen.classList.add('hidden');
+            gameScreen.classList.add('hidden');
+            gameoverScreen.classList.add('hidden');
+
+            if (name === 'menu') menuScreen.classList.remove('hidden');
+            if (name === 'game') gameScreen.classList.remove('hidden');
+            if (name === 'gameover') gameoverScreen.classList.remove('hidden');
+        }
+
+        // ===== GAME LOGIC =====
+        function startGame() {
+            currentNumber = randChoice(startingPool);
+            score = 0;
+            lives = 3;
+            streak = 0;
+            bestStreak = 0;
+            step = 0;
+            history = [];
+            isProcessing = false;
+
+            currentOp = generateOperation(currentNumber);
+
+            showScreen('game');
+            renderAll();
+            feedback.innerHTML = '&nbsp;';
+            feedback.className = 'feedback';
+            answerInput.value = '';
+            answerInput.className = '';
+            answerInput.disabled = false;
+            submitBtn.disabled = false;
+            if (!isMobile) answerInput.focus();
+        }
+
+        function submitAnswer() {
+            if (isProcessing) return;
+
+            const val = answerInput.value.trim();
+            if (val === '') return;
+
+            const playerAnswer = parseInt(val);
+            if (isNaN(playerAnswer)) return;
+
+            isProcessing = true;
+            submitBtn.disabled = true;
+
+            const correct = playerAnswer === currentOp.answer;
+
+            if (correct) {
+                handleCorrect();
+            } else {
+                handleWrong();
+            }
+        }
+
+        function handleCorrect() {
+            score++;
+            streak++;
+            if (streak > bestStreak) bestStreak = streak;
+
+            // Visual feedback
+            answerInput.classList.add('correct');
+            feedback.textContent = randChoice(['Correct! 🎉', 'Nice hop! 🐸', 'Perfect! ✨', 'Ribbit! 🍃', 'Nailed it! 💚']);
+            feedback.className = 'feedback correct-feedback';
+
+            const frog = $('frog');
+            if (frog) {
+                frog.classList.add('hopping');
+            }
+
+            // Record history
+            history.push({
+                startNum: currentNumber,
+                display: currentOp.display,
+                result: currentOp.answer,
+                type: currentOp.type
+            });
+
+            currentNumber = currentOp.answer;
+            step++;
+
+            setTimeout(() => {
+                currentOp = generateOperation(currentNumber);
+                renderAll();
+                answerInput.value = '';
+                answerInput.className = '';
+                answerInput.disabled = false;
+                submitBtn.disabled = false;
+                isProcessing = false;
+                if (!isMobile) answerInput.focus();
+            }, 600);
+        }
+
+        function handleWrong() {
+            lives--;
+            streak = 0;
+
+            // Visual feedback
+            answerInput.classList.add('wrong');
+            feedback.textContent = `Wrong! Answer was ${currentOp.answer}`;
+            feedback.className = 'feedback wrong-feedback';
+
+            // Heart break animation
+            const heartEl = document.querySelector(`#heart-${lives}`);
+            if (heartEl) {
+                heartEl.classList.add('breaking');
+            }
+
+            const frog = $('frog');
+            if (frog) {
+                frog.classList.add('wrong');
+            }
+
+            // Shake the input
+            answerInput.parentElement.classList.add('shake');
+            setTimeout(() => answerInput.parentElement.classList.remove('shake'), 400);
+
+            // Record history (still advance the chain)
+            history.push({
+                startNum: currentNumber,
+                display: currentOp.display,
+                result: currentOp.answer,
+                type: currentOp.type
+            });
+
+            currentNumber = currentOp.answer;
+            step++;
+
+            if (lives <= 0) {
+                setTimeout(() => gameOver(), 1000);
+                return;
+            }
+
+            setTimeout(() => {
+                currentOp = generateOperation(currentNumber);
+                renderAll();
+                answerInput.value = '';
+                answerInput.className = '';
+                answerInput.disabled = false;
+                submitBtn.disabled = false;
+                isProcessing = false;
+                if (!isMobile) answerInput.focus();
+            }, 1200);
+        }
+
+        function gameOver() {
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('frogmath_highscore', String(highScore));
+            }
+
+            $('go-score').textContent = score;
+            $('go-streak').textContent = bestStreak;
+
+            const goHS = $('go-highscore');
+            if (score >= highScore && score > 0) {
+                goHS.textContent = '🏆 New High Score!';
+            } else {
+                goHS.textContent = `Best: ${highScore}`;
+            }
+
+            showScreen('gameover');
+        }
+
+        // ===== AMBIENT BUBBLES =====
+        function createBubbles() {
+            const container = $('bubbles');
+            for (let i = 0; i < 12; i++) {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                bubble.style.left = `${Math.random() * 100}%`;
+                bubble.style.width = `${4 + Math.random() * 8}px`;
+                bubble.style.height = bubble.style.width;
+                bubble.style.animationDuration = `${8 + Math.random() * 12}s`;
+                bubble.style.animationDelay = `${Math.random() * 10}s`;
+                container.appendChild(bubble);
+            }
+        }
+
+        // ===== INIT =====
+        function init() {
+            createBubbles();
+
+            if (highScore > 0) {
+                menuHighscore.innerHTML = `Best Score: <strong>${highScore}</strong>`;
+            }
+
+            $('start-btn').addEventListener('click', startGame);
+            $('restart-btn').addEventListener('click', startGame);
+            submitBtn.addEventListener('click', submitAnswer);
+
+            answerInput.addEventListener('keydown', e => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    submitAnswer();
+                }
+            });
+        }
+
+        init();
+    })();
+    </script>
+</body>
+</html>
